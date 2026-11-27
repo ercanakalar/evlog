@@ -2,6 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { UnsavedReceiptRow } from '@/components/receipts/UnsavedReceiptRow';
+import { RecipeRow } from '@/components/recipes/RecipeRow';
 import { CountdownRow } from '@/components/shelf/CountdownRow';
 import {
   Button,
@@ -122,6 +123,27 @@ export function HomeScreen() {
           )}
         </View>
       </View>
+
+      {h.recipes ? (
+        <View style={{ gap: 4 }}>
+          <SectionHeader
+            title={t('recipes.homeTitle')}
+            action={h.recipeCount > 0 ? <TextLink label={t('recipes.seeAll')} onPress={h.openRecipes} /> : undefined}
+          />
+          <View style={{ gap: 8 }}>
+            {h.recipes.length === 0 ? (
+              <Card style={{ gap: 12 }}>
+                <Text variant="small" muted>
+                  {t('recipes.homeEmpty')}
+                </Text>
+                <Button title={t('recipes.add')} variant="outline" compact onPress={h.addRecipe} />
+              </Card>
+            ) : (
+              h.recipes.map((recipe) => <RecipeRow key={recipe.id} recipe={recipe} onPress={() => h.openRecipe(recipe.id)} />)
+            )}
+          </View>
+        </View>
+      ) : null}
 
       <View style={{ gap: 10 }}>
         <SectionHeader title={t('home.lastTrip')} />
