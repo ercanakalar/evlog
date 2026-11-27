@@ -1,13 +1,10 @@
-import { byRecommendation, checkIngredient, summarize, type Pantry } from './recipe-match';
+import { byRecommendation, checkIngredient, preparePantry, summarize } from './recipe-match';
 
-const pantry = (home: [string, number][], shelf: [string, number | null, string?][] = []): Pantry => ({
-  home: home.map(([name, count], i) => ({ id: `h${i}`, name, count })),
-  shelf: shelf.map(([name, daysLeft, rawName]) => ({
-    name,
-    daysLeft,
-    rawName,
-  })),
-});
+const pantry = (home: [string, number][], shelf: [string, number | null, string?][] = []) =>
+  preparePantry({
+    home: home.map(([name, count], i) => ({ id: `h${i}`, name, count })),
+    shelf: shelf.map(([name, daysLeft, rawName]) => ({ name, daysLeft, rawName })),
+  });
 
 describe('checkIngredient', () => {
   it('finds an at-home product by either name', () => {
@@ -50,6 +47,13 @@ describe('checkIngredient', () => {
     expect(checkIngredient('Ispanak', pantry([], [['Spinach 500 g', 4, 'ISPANAK 500G']])).atHome).not.toBeNull();
   });
 
+  it('finds an ingredient by any of its names', () => {
+    expect(checkIngredient(['Eggs', 'Yumurta'], pantry([['Yumurta', 4]])).atHome).toEqual({
+      name: 'Yumurta',
+      homeItemId: 'h0',
+    });
+  });
+
   it('notes a product that goes off soon', () => {
     const p = pantry(
       [['Whole milk', 1]],
@@ -83,6 +87,25 @@ describe('summarize and byRecommendation', () => {
       ['Parsley', false, true],
     ]);
     expect(menemen).toMatchObject({ needed: 2, have: 2, missing: [] });
+  });
+
+  it('puts a dish that uses more of what is at home before a simpler one', () => {
+    const ayran = recipe('Ayran', [['Yogurt', true]]);
+    const menemen = recipe('Menemen', [
+      ['Eggs', true],
+      ['Tomatoes', true],
+      ['Peppers', true],
+    ]);
+    expect([ayran, menemen].sort(byRecommendation).map((r) => r.name)).toEqual(['Menemen', 'Ayran']);
+  });
+
+  it('never counts staples as missing or as going off', () => {
+    const summary = summarize([
+      { name: 'Salt', optional: false, staple: true, atHome: null, useSoonDays: null },
+      { name: 'Oil', optional: false, staple: true, atHome: { name: 'Oil', homeItemId: null }, useSoonDays: 1 },
+      { name: 'Rice', optional: false, atHome: { name: 'Rice', homeItemId: null }, useSoonDays: null },
+    ]);
+    expect(summary).toEqual({ needed: 1, have: 1, missing: [], useSoon: [] });
   });
 
   it('puts what can be cooked now first, then what uses products going off, then the most complete', () => {

@@ -5,7 +5,7 @@ import { Prisma } from '../generated/prisma/client';
 import { addRunOut } from '../lists/run-out';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRecipeDto, IngredientDto, UpdateRecipeDto } from './dto/recipe.dto';
-import { byRecommendation, checkIngredient, summarize, type Pantry } from './recipe-match';
+import { byRecommendation, pantryChecker, summarize, type Pantry, type PantryCheck } from './recipe-match';
 
 /** A shelf product that never goes off counts as at home for this long after it was bought. */
 const NO_EXPIRY_DAYS = 30;
@@ -33,11 +33,8 @@ const today = () => {
 };
 
 /** Each ingredient with whether it is at home, and the recipe's totals. */
-export const withChecks = (recipe: RecipeRow, pantry: Pantry) => {
-  const ingredients = recipe.ingredients.map((i) => ({
-    ...i,
-    ...checkIngredient(i.name, pantry),
-  }));
+export const withChecks = (recipe: RecipeRow, check: PantryCheck) => {
+  const ingredients = recipe.ingredients.map((i) => ({ ...i, ...check(i.name) }));
   return { ...recipe, ingredients, ...summarize(ingredients) };
 };
 
@@ -59,15 +56,15 @@ const ingredientRows = (ingredients: IngredientDto[]) =>
 export class RecipesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Every recipe, best suggestion first. */
-  async list(householdId: string) {
+  /** Every recipe, best suggestion first. Pass `check` to reuse a pantry already loaded. */
+  async list(householdId: string, check?: PantryCheck) {
     const recipes = await this.prisma.recipe.findMany({
       where: { householdId },
       select: recipeSelect,
     });
     if (recipes.length === 0) return [];
-    const pantry = await this.pantry(householdId);
-    return recipes.map((r) => withChecks(r, pantry)).sort(byRecommendation);
+    const checker = check ?? pantryChecker(await this.pantry(householdId));
+    return recipes.map((r) => withChecks(r, checker)).sort(byRecommendation);
   }
 
   async get(recipeId: string, householdId: string) {
@@ -79,7 +76,7 @@ export class RecipesService {
       this.pantry(householdId),
     ]);
     if (!recipe) throw new NotFoundException('Recipe not found');
-    return withChecks(recipe, pantry);
+    return withChecks(recipe, pantryChecker(pantry));
   }
 
   async create({ id: userId, householdId }: Member, dto: CreateRecipeDto) {
@@ -136,7 +133,7 @@ export class RecipesService {
   }
 
   /** What is at home: counted products, and shelf products that have not gone off. */
-  private async pantry(householdId: string): Promise<Pantry> {
+  async pantry(householdId: string): Promise<Pantry> {
     const start = today();
     const [home, shelf] = await Promise.all([
       this.prisma.homeItem.findMany({
