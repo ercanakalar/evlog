@@ -20,7 +20,8 @@ export const homeItemService = baseApi.injectEndpoints({
     /** Optimistic: the count changes on tap, the server catches up. */
     setHomeItemCount: build.mutation<HomeItem, { id: string; count: number }>({
       query: ({ id, count }) => ({ url: `/home-items/${id}`, method: 'PATCH', body: { count } }),
-      invalidatesTags: ['List'],
+      // What can be cooked changes with what is at home.
+      invalidatesTags: ['List', 'Recipe'],
       async onQueryStarted({ id, count }, { dispatch, queryFulfilled }) {
         const patch = dispatch(
           homeItemService.util.updateQueryData('listHomeItems', undefined, (items) => {

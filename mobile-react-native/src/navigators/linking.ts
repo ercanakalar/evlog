@@ -8,6 +8,7 @@ import type { RootStackParamList } from '@/types/screens/navigation';
  *   raf://receipt/<id>       → review a scanned receipt
  *   raf://trip/<id>          → a saved receipt
  *   raf://product/<id>       → a product's countdown (expiry reminders open this)
+ *   raf://recipes            → recipes, what can be cooked now first
  * Screens behind auth are only reachable once the user is signed in.
  */
 export const linking: LinkingOptions<RootStackParamList> = {
@@ -33,6 +34,9 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Spending: 'spending/:month?',
       Settings: 'settings',
       Household: 'household',
+      Recipes: 'recipes',
+      Recipe: 'recipe/:recipeId',
+      RecipeEdit: 'recipe-edit/:recipeId?',
     },
   },
 };

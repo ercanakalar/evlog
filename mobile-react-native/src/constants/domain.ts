@@ -26,3 +26,5 @@ export const REMINDER_HOUR = 9;
 
 /** Plus / minus step on the at-home counter. */
 export const HOME_STEP = { PIECE: 1, KG: 0.1 } as const;
+/** A recipe missing at most this many things is "nearly there". */
+export const RECIPE_NEARLY_MISSING = 2;

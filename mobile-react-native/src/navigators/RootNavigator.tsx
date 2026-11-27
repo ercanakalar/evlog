@@ -10,6 +10,9 @@ import { HouseholdScreen } from '@/screens/household/HouseholdScreen';
 import { HomeItemScreen } from '@/screens/shelf/HomeItemScreen';
 import { ProductScreen } from '@/screens/product/ProductScreen';
 import { ReceiptReviewScreen } from '@/screens/receipts/ReceiptReviewScreen';
+import { RecipeEditScreen } from '@/screens/recipes/RecipeEditScreen';
+import { RecipeScreen } from '@/screens/recipes/RecipeScreen';
+import { RecipesScreen } from '@/screens/recipes/RecipesScreen';
 import { ScanScreen } from '@/screens/scan/ScanScreen';
 import { SettingsScreen } from '@/screens/settings/SettingsScreen';
 import { SpendingScreen } from '@/screens/spending/SpendingScreen';
@@ -54,6 +57,9 @@ export function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           <Stack.Screen name="Spending" component={SpendingScreen} />
           <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="Household" component={HouseholdScreen} />
+          <Stack.Screen name="Recipes" component={RecipesScreen} />
+          <Stack.Screen name="Recipe" component={RecipeScreen} />
+          <Stack.Screen name="RecipeEdit" component={RecipeEditScreen} />
         </Stack.Group>
       )}
     </Stack.Navigator>

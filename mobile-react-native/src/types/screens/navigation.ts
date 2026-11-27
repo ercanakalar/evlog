@@ -28,6 +28,11 @@ export type RootStackParamList = {
   Settings: undefined;
   /** Who shares this Raf; invite someone or join their household. */
   Household: undefined;
+  /** The household's recipes, what can be cooked with what is at home first. */
+  Recipes: undefined;
+  Recipe: { recipeId: string };
+  /** A new recipe, or the one with this id. */
+  RecipeEdit: { recipeId?: string } | undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

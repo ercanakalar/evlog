@@ -261,3 +261,43 @@ export interface Household {
   invite: { code: string; expiresAt: string } | null;
   maxMembers: number;
 }
+
+/** One ingredient of a recipe, checked against what is at home. */
+export interface RecipeIngredient {
+  id: string;
+  name: string;
+  /** As the user wrote it: "3", "200 g". */
+  amount: string | null;
+  /** Nice to have: the recipe can be cooked without it. */
+  optional: boolean;
+  /** What at home covers it ("Whole milk" for "Milk"); null when nothing does. */
+  atHome: { name: string; homeItemId: string | null } | null;
+  /** Days left of the shelf product it would use up, when that is soon. */
+  useSoonDays: number | null;
+}
+
+/** A dish the household cooks. */
+export interface Recipe {
+  id: string;
+  name: string;
+  servings: number | null;
+  steps: string | null;
+  createdAt: string;
+  updatedAt: string;
+  addedBy: Person | null;
+  ingredients: RecipeIngredient[];
+  /** Ingredients that are not optional, and how many of them are at home. */
+  needed: number;
+  have: number;
+  /** Names of what it needs and is not at home. */
+  missing: string[];
+  /** Names of ingredients at home that go off soon. */
+  useSoon: string[];
+}
+
+export interface RecipeInput {
+  name: string;
+  servings: number | null;
+  steps: string | null;
+  ingredients: { name: string; amount: string | null; optional: boolean }[];
+}
