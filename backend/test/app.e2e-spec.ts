@@ -431,6 +431,73 @@ describe('Raf API (e2e)', () => {
     await api().delete('/api/v1/me').set(auth(token)).expect(204);
   });
 
+  it('suggests built-in recipes from what is at home and from what a receipt bought', async () => {
+    const token = await register('ideas@example.com');
+    for (const name of ['Eggs', 'Tomatoes', 'Peppers']) {
+      await api().post('/api/v1/home-items').set(auth(token)).send({ name, count: 3 }).expect(201);
+    }
+    const ideas = async (lang = 'en') =>
+      (await api().get('/api/v1/recipe-ideas').set(auth(token)).set('Accept-Language', lang).expect(200)).body as {
+        key: string;
+        missing: string[];
+      }[];
+    // Salt and oil are staples: menemen can be cooked with eggs, tomatoes and peppers.
+    const first = await ideas();
+    expect(first.length).toBeGreaterThan(0);
+    expect(first.find((i) => i.key === 'menemen')).toMatchObject({ missing: [] });
+    expect(first[0]!.missing).toEqual([]);
+
+    const menemen = await api().get('/api/v1/recipe-ideas/menemen').set(auth(token)).set('Accept-Language', 'tr').expect(200);
+    expect(menemen.body).toMatchObject({ name: 'Menemen', savedAs: null });
+    expect(menemen.body.ingredients).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: 'Yumurta', amount: '3', atHome: expect.objectContaining({ name: 'Eggs' }) }),
+        expect.objectContaining({ name: 'Zeytinyağı', amount: '2 yemek kaşığı', staple: true }),
+      ]),
+    );
+    await api().get('/api/v1/recipe-ideas/no-such-dish').set(auth(token)).expect(404);
+
+    // Saved once, in the app's language, and no longer suggested.
+    const saved = await api().post('/api/v1/recipe-ideas/menemen/save').set(auth(token)).set('Accept-Language', 'tr').expect(201);
+    expect(saved.body).toMatchObject({ name: 'Menemen', catalogKey: 'menemen', missing: [] });
+    expect(saved.body.ingredients).toEqual(expect.arrayContaining([expect.objectContaining({ name: 'Tuz', optional: true })]));
+    const again = await api().post('/api/v1/recipe-ideas/menemen/save').set(auth(token)).expect(201);
+    expect(again.body.id).toBe(saved.body.id);
+    expect((await ideas()).map((i) => i.key)).not.toContain('menemen');
+    expect((await api().get('/api/v1/recipe-ideas/menemen').set(auth(token)).expect(200)).body.savedAs).toBe(saved.body.id);
+
+    const list = await api()
+      .post('/api/v1/recipe-ideas/kuru-fasulye/shopping-list')
+      .set(auth(token))
+      .send({ newListName: 'Market' })
+      .expect(200);
+    expect(list.body.addedToList).toMatchObject({ name: 'Market', added: expect.arrayContaining(['White beans', 'Onions']) });
+
+    // A receipt with chicken and spinach: dishes that use them, and the saved menemen is not one.
+    ocr.respond = () => ({
+      status: 200,
+      body: {
+        merchantName: 'Migros',
+        issuedAt: daysAgo(0),
+        total: 331,
+        items: [
+          { name: 'TAVUK GOGUS 1KG', totalPrice: 289 },
+          { name: 'ISPANAK 500G', totalPrice: 42 },
+        ],
+      },
+    });
+    const receipt = await read(scan(1, token), token);
+    await api().post(`/api/v1/receipts/${receipt.body.id}/confirm`).set(auth(token)).expect(200);
+    const forReceipt = await api().get(`/api/v1/recipe-ideas/for-receipt/${receipt.body.id}`).set(auth(token)).expect(200);
+    expect(forReceipt.body.recipes).toEqual([]);
+    const uses = forReceipt.body.ideas.map((i: { key: string; uses: string[] }) => [i.key, i.uses]);
+    expect(uses.length).toBeGreaterThan(3);
+    expect(uses).toEqual(expect.arrayContaining([['ispanakli-yumurta', ['Spinach']], ['tavuk-sote', ['Chicken breast']]]));
+    expect(uses.map(([key]: [string]) => key)).not.toContain('menemen');
+    await api().get(`/api/v1/recipe-ideas/for-receipt/${receipt.body.id}`).set(auth(await register('other-ideas@example.com'))).expect(404);
+    await api().delete('/api/v1/me').set(auth(token)).expect(204);
+  });
+
   it('shows what is at home by brand and pack size', async () => {
     const token = await register('brands@example.com');
     const ayran = await api().post('/api/v1/home-items').set(auth(token)).send({ name: 'Ayran', count: 0 }).expect(201);

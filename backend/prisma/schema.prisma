@@ -329,6 +329,8 @@ model Recipe {
   servings    Int?
   /// How to make it, as the user wrote it.
   steps       String?
+  /// The built-in recipe it was saved from, so that one is no longer suggested.
+  catalogKey  String?
   createdAt   DateTime @default(now()) @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 
@@ -336,6 +338,7 @@ model Recipe {
   addedBy     User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
   ingredients RecipeIngredient[]
 
+  @@unique([householdId, catalogKey])
   @@index([householdId])
 }
 

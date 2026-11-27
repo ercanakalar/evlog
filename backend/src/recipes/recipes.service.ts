@@ -4,6 +4,7 @@ import { DAY_MS } from '../common/utils/normalize';
 import { Prisma } from '../generated/prisma/client';
 import { addRunOut } from '../lists/run-out';
 import { PrismaService } from '../prisma/prisma.service';
+import { catalogRecipe } from './catalog/catalog';
 import { CreateRecipeDto, IngredientDto, UpdateRecipeDto } from './dto/recipe.dto';
 import { byRecommendation, pantryChecker, summarize, type Pantry, type PantryCheck } from './recipe-match';
 
@@ -18,6 +19,7 @@ const recipeSelect = {
   createdAt: true,
   updatedAt: true,
   addedBy: { select: { id: true, fullName: true } },
+  catalogKey: true,
   ingredients: {
     select: { id: true, name: true, amount: true, optional: true },
     orderBy: { position: 'asc' },
@@ -32,9 +34,24 @@ const today = () => {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 };
 
+/**
+ * The names to look an ingredient up by: a recipe saved from a built-in one
+ * keeps the other language's name of each ingredient it still has, so
+ * "Yumurta" finds "Eggs" at home.
+ */
+const namesOf = (recipe: RecipeRow) => {
+  const original = recipe.catalogKey ? catalogRecipe(recipe.catalogKey) : undefined;
+  return (name: string): string | string[] => {
+    const same = name.toLocaleLowerCase('tr-TR');
+    const known = original?.ingredients.find((i) => i.names.some((n) => n.toLocaleLowerCase('tr-TR') === same));
+    return known ? [...known.names] : name;
+  };
+};
+
 /** Each ingredient with whether it is at home, and the recipe's totals. */
 export const withChecks = (recipe: RecipeRow, check: PantryCheck) => {
-  const ingredients = recipe.ingredients.map((i) => ({ ...i, ...check(i.name) }));
+  const names = namesOf(recipe);
+  const ingredients = recipe.ingredients.map((i) => ({ ...i, ...check(names(i.name)) }));
   return { ...recipe, ingredients, ...summarize(ingredients) };
 };
 

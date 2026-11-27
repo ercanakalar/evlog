@@ -1,0 +1,28 @@
+import type { CatalogEntry } from './catalog';
+
+export const FISH: CatalogEntry[] = [
+  ['firinda-levrek', 'Baked sea bass', 'Fırında levrek', 2, 'sea-bass 2, lemons 1, tomatoes 2, garlic 2 clove, olive-oil 3 tbsp, salt, ?parsley',
+    'Lay the cleaned fish on sliced tomato and lemon, add garlic, oil and salt and bake at 200°C for 20 minutes. Scatter with parsley.',
+    'Temizlenmiş balıkları domates ve limon dilimlerinin üzerine yerleştirin; sarımsak, zeytinyağı ve tuz ekleyip 200°C fırında 20 dakika pişirin. Maydanoz serpin.'],
+  ['hamsi-tava', 'Fried anchovies', 'Hamsi tava', 4, 'anchovies 1 kg, cornmeal 1 cup, sunflower-oil 1 cup, salt, ?lemons 1, ?red-onions 1',
+    'Clean the anchovies, toss them in salted cornmeal and fry in hot oil for 2 minutes a side. Serve with lemon and onion.',
+    'Hamsileri temizleyip tuzlu mısır ununa bulayın, kızgın yağda her yüzünü 2 dakika kızartın. Limon ve soğanla servis edin.'],
+  ['somon-firin', 'Baked salmon', 'Fırında somon', 2, 'salmon 400 g, lemons 1, garlic 1 clove, olive-oil 2 tbsp, dill 1/2 bunch, salt, black-pepper, ?potatoes 2',
+    'Season the salmon with lemon, garlic, oil, dill and pepper and bake at 200°C for 15 minutes, until it flakes.',
+    'Somonu limon, sarımsak, zeytinyağı, dereotu ve karabiberle tatlandırıp 200°C fırında kolayca ayrılana kadar 15 dakika pişirin.'],
+  ['balik-bugulama', 'Steamed fish with vegetables', 'Balık buğulama', 4, 'fish 800 g, tomatoes 2, peppers 2, onions 1, lemons 1, olive-oil 3 tbsp, bay-leaves 2, salt',
+    'Lay the fish on the sliced onion, add the tomatoes, peppers, lemon slices, bay leaves, oil and half a cup of water. Cover and cook on a low heat for 20 minutes.',
+    'Balıkları dilimlenmiş soğanın üzerine dizin; domates, biber, limon dilimleri, defne yaprağı, zeytinyağı ve yarım su bardağı su ekleyin. Kapağı kapalı kısık ateşte 20 dakika pişirin.'],
+  ['ton-balikli-salata', 'Tuna salad', 'Ton balıklı salata', 2, 'tuna 1 can, lettuce 1/2, sweetcorn 1/2 can, tomatoes 1, cucumbers 1, lemons 1/2, olive-oil 2 tbsp, salt, ?olives',
+    'Toss the chopped lettuce, tomato, cucumber and corn with lemon and oil, then top with the drained tuna.',
+    'Doğranmış marul, domates, salatalık ve mısırı limon ve zeytinyağıyla karıştırın, süzülmüş ton balığını üzerine ekleyin.'],
+  ['karides-guvec', 'Shrimp güveç', 'Karides güveç', 2, 'shrimp 300 g, tomatoes 2, peppers 1, garlic 2 clove, kasar 60 g, butter 2 tbsp, chilli-flakes 1 tsp, salt',
+    'Fry the garlic and pepper in the butter, add the grated tomatoes, then the shrimp. Pour into a dish, top with kaşar and bake at 200°C for 10 minutes.',
+    'Sarımsak ve biberi tereyağında kavurun, rendelenmiş domatesi, sonra karidesleri ekleyin. Güvece alıp kaşar serpin, 200°C fırında 10 dakika pişirin.'],
+  ['hamsili-pilav', 'Anchovy and rice bake', 'Hamsili pilav', 6, 'anchovies 1 kg, rice 2 cup, onions 1, pine-nuts 2 tbsp, raisins 2 tbsp, butter 3 tbsp, allspice 1 tsp, dill 1/2 bunch, salt',
+    'Make a spiced rice with the onion, pine nuts and raisins, cooked halfway. Line a dish with butterflied anchovies, fill with the rice, cover with more fish and bake at 200°C for 30 minutes.',
+    'Soğan, çam fıstığı ve kuru üzümle baharatlı bir iç pilavı yarı pişirin. Tepsiye kılçıkları alınmış hamsileri dizin, pilavı koyup üzerini hamsiyle kapatın, 200°C fırında 30 dakika pişirin.'],
+  ['balik-kofte', 'Fish cakes', 'Balık köftesi', 4, 'fish 500 g, potatoes 2, eggs 1, onions 1, breadcrumbs 1/2 cup, dill 1/2 bunch, sunflower-oil 1/2 cup, salt',
+    'Mash the cooked fish with the boiled potatoes, grated onion, egg, dill and salt. Shape into cakes, coat in breadcrumbs and fry until golden.',
+    'Pişmiş balığı haşlanmış patates, rendelenmiş soğan, yumurta, dereotu ve tuzla ezin. Köfte şekli verip galeta ununa bulayın ve kızartın.'],
+];

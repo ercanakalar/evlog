@@ -105,3 +105,9 @@ export class MissingToListDto {
   @MaxLength(60)
   newListName?: string;
 }
+
+export class IdeasQueryDto {
+  /** At most this many (default 20). */
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(50)
+  limit?: number;
+}
