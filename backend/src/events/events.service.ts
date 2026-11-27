@@ -5,8 +5,8 @@ import type { Env } from '../config/env.validation';
 import { PrismaService } from '../prisma/prisma.service';
 
 /** What the app keeps cached, by the names its API client uses. */
-export type DataTag = 'Me' | 'Household' | 'Receipt' | 'Item' | 'HomeItem' | 'List' | 'Insights';
-export const ALL_TAGS: DataTag[] = ['Me', 'Household', 'Receipt', 'Item', 'HomeItem', 'List', 'Insights'];
+export type DataTag = 'Me' | 'Household' | 'Receipt' | 'Item' | 'HomeItem' | 'List' | 'Recipe' | 'Insights';
+export const ALL_TAGS: DataTag[] = ['Me', 'Household', 'Receipt', 'Item', 'HomeItem', 'List', 'Recipe', 'Insights'];
 
 export type LiveEvent =
   /** Something in the household changed: its members' apps fetch these again. */

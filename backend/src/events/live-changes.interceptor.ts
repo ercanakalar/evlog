@@ -15,6 +15,7 @@ const TOUCHES: Record<string, DataTag[]> = {
   items: ['Item', 'HomeItem', 'List', 'Insights'],
   'home-items': ['HomeItem', 'List'],
   lists: ['List'],
+  recipes: ['Recipe', 'List'],
 };
 
 export function touchedBy(method: string, path: string): DataTag[] | null {

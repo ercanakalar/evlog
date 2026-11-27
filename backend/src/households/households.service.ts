@@ -81,7 +81,7 @@ export class HouseholdsService {
 
   /**
    * Joins the household whose invite code this is. Everything the person
-   * had moves with them: receipts, shelf and lists; at-home counts of a
+   * had moves with them: receipts, shelf, lists and recipes; at-home counts of a
    * product the household also has are added together. Only someone who
    * lives alone can join, so nobody else's data is moved without them.
    */
@@ -152,6 +152,7 @@ export class HouseholdsService {
         AND "sha256" IN (SELECT "sha256" FROM "Receipt" WHERE "householdId" = ${to}::uuid)`;
     await tx.receipt.updateMany({ where: { householdId: from }, data: { householdId: to } });
     await tx.shoppingList.updateMany({ where: { householdId: from }, data: { householdId: to } });
+    await tx.recipe.updateMany({ where: { householdId: from }, data: { householdId: to } });
 
     const theirs = await tx.homeItem.findMany({ where: { householdId: to } });
     for (const item of await tx.homeItem.findMany({ where: { householdId: from } })) {

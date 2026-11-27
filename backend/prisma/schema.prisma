@@ -1,5 +1,5 @@
 // Raf data model: grocery receipts, shelf-life countdown, market lists,
-// at-home counts and spending.
+// at-home counts, recipes and spending.
 // Money is stored as Decimal(12,2); every timestamp is UTC (timestamptz).
 
 generator client {
@@ -14,8 +14,8 @@ datasource db {
 
 // ───────────────────────────── Identity ─────────────────────────────
 
-/// The people who share one home: its receipts, shelf, at-home counts, lists
-/// and spending. Everyone has one; at first only themselves.
+/// The people who share one home: its receipts, shelf, at-home counts, lists,
+/// recipes and spending. Everyone has one; at first only themselves.
 model Household {
   id              String    @id @default(uuid(7)) @db.Uuid
   /// Lets someone join: short, shown to a member, valid until inviteExpiresAt.
@@ -27,6 +27,7 @@ model Household {
   receipts      Receipt[]
   shoppingLists ShoppingList[]
   homeItems     HomeItem[]
+  recipes       Recipe[]
 }
 
 model User {
@@ -55,8 +56,9 @@ model User {
   household     Household      @relation(fields: [householdId], references: [id])
   sessions      AuthSession[]
   passwordReset PasswordReset?
-  /// Receipts this person scanned (they belong to the household).
+  /// Receipts this person scanned and recipes they added (they belong to the household).
   receipts      Receipt[]
+  recipes       Recipe[]
 
   @@index([householdId])
 }
@@ -312,4 +314,43 @@ model HomeItemChange {
 
   @@index([receiptId])
   @@index([homeItemId])
+}
+
+// ───────────────────────────── Recipes ─────────────────────────────
+
+/// A dish the household cooks. Its ingredients are checked against what is
+/// at home, so the app can suggest what to cook and list what is missing.
+model Recipe {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  householdId String   @db.Uuid
+  /// Who added it; null once they deleted their account (it stays with the household).
+  userId      String?  @db.Uuid
+  name        String
+  servings    Int?
+  /// How to make it, as the user wrote it.
+  steps       String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  household   Household          @relation(fields: [householdId], references: [id], onDelete: Cascade)
+  addedBy     User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  ingredients RecipeIngredient[]
+
+  @@index([householdId])
+}
+
+model RecipeIngredient {
+  id       String  @id @default(uuid(7)) @db.Uuid
+  recipeId String  @db.Uuid
+  position Int
+  /// Matched against at-home products and the shelf by name ("Eggs", "Süt").
+  name     String
+  /// As the user wrote it: "3", "200 g", "1 cup".
+  amount   String?
+  /// Nice to have (salt, parsley): a recipe missing only these can still be cooked.
+  optional Boolean @default(false)
+
+  recipe Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+
+  @@unique([recipeId, position])
 }

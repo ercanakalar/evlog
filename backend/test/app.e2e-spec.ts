@@ -362,6 +362,75 @@ describe('Raf API (e2e)', () => {
     await api().delete('/api/v1/me').set(auth(token)).expect(204);
   });
 
+  it('keeps recipes and suggests what can be cooked with what is at home', async () => {
+    const token = await register('chef@example.com');
+    const add = (name: string, count: number) =>
+      api().post('/api/v1/home-items').set(auth(token)).send({ name, count }).expect(201);
+    await add('Eggs', 6);
+    await add('Tomatoes', 0);
+    await add('Tomato paste', 2);
+    await add('Pasta', 1);
+    const recipe = (name: string, ingredients: { name: string; amount?: string; optional?: boolean }[]) =>
+      api().post('/api/v1/recipes').set(auth(token)).send({ name, ingredients });
+
+    const menemen = await recipe('Menemen', [
+      { name: 'Eggs', amount: '3' },
+      { name: 'Tomatoes', amount: '2' },
+      { name: 'Parsley', optional: true },
+    ]).expect(201);
+    expect(menemen.body).toMatchObject({
+      addedBy: { fullName: 'chef' },
+      needed: 2,
+      have: 1,
+      // Tomato paste is not tomatoes, and parsley is only nice to have.
+      missing: ['Tomatoes'],
+      ingredients: [
+        { name: 'Eggs', amount: '3', atHome: { name: 'Eggs' } },
+        { name: 'Tomatoes', atHome: null },
+        { name: 'Parsley', amount: null, optional: true, atHome: null },
+      ],
+    });
+    await recipe('Pasta', [{ name: 'Pasta' }, { name: 'Tomato paste', amount: '1 tbsp' }]).expect(201);
+    await recipe('Börek', [{ name: 'Yufka' }, { name: 'Cheese' }, { name: 'Eggs' }]).expect(201);
+    await recipe('Nothing', []).expect(400);
+
+    const names = async () =>
+      (await api().get('/api/v1/recipes').set(auth(token)).expect(200)).body.map((r: { name: string }) => r.name);
+    expect(await names()).toEqual(['Pasta', 'Menemen', 'Börek']);
+
+    // What is missing goes on the list once.
+    const toList = () =>
+      api().post(`/api/v1/recipes/${menemen.body.id}/shopping-list`).set(auth(token)).send({ newListName: 'Market' }).expect(200);
+    expect((await toList()).body.addedToList).toMatchObject({ name: 'Market', added: ['Tomatoes'] });
+    expect((await toList()).body.addedToList).toBeNull();
+
+    // Tomatoes bought: Menemen can be cooked now.
+    const tomatoes = (await api().get('/api/v1/home-items').set(auth(token))).body.find(
+      (h: { name: string }) => h.name === 'Tomatoes',
+    );
+    await api().patch(`/api/v1/home-items/${tomatoes.id}`).set(auth(token)).send({ count: 4 }).expect(200);
+    // Both can be cooked now: by name.
+    expect(await names()).toEqual(['Menemen', 'Pasta', 'Börek']);
+    expect((await api().get(`/api/v1/recipes/${menemen.body.id}`).set(auth(token)).expect(200)).body.missing).toEqual([]);
+
+    const edited = await api()
+      .patch(`/api/v1/recipes/${menemen.body.id}`)
+      .set(auth(token))
+      .send({ name: 'Menemen with cheese', steps: '  ', ingredients: [{ name: 'Eggs' }, { name: 'Cheese' }] })
+      .expect(200);
+    expect(edited.body).toMatchObject({ name: 'Menemen with cheese', steps: null, missing: ['Cheese'] });
+    expect(edited.body.ingredients.map((i: { name: string }) => i.name)).toEqual(['Eggs', 'Cheese']);
+
+    // Someone else's recipe is not found.
+    const other = await register('notchef@example.com');
+    await api().get(`/api/v1/recipes/${menemen.body.id}`).set(auth(other)).expect(404);
+    await api().delete(`/api/v1/recipes/${menemen.body.id}`).set(auth(other)).expect(404);
+    await api().delete(`/api/v1/recipes/${menemen.body.id}`).set(auth(token)).expect(204);
+    expect(await names()).toEqual(['Pasta', 'Börek']);
+    await api().delete('/api/v1/me').set(auth(other)).expect(204);
+    await api().delete('/api/v1/me').set(auth(token)).expect(204);
+  });
+
   it('shows what is at home by brand and pack size', async () => {
     const token = await register('brands@example.com');
     const ayran = await api().post('/api/v1/home-items').set(auth(token)).send({ name: 'Ayran', count: 0 }).expect(201);
@@ -832,6 +901,11 @@ describe('Raf API (e2e)', () => {
       await api().post('/api/v1/home-items').set(auth(ayse)).send({ name: 'Yogurt', count: 2 }).expect(201);
       await api().post('/api/v1/home-items').set(auth(ayse)).send({ name: 'Rice', count: 1 }).expect(201);
       await api().post('/api/v1/lists').set(auth(ayse)).send({ name: 'Ayşe market' }).expect(201);
+      await api()
+        .post('/api/v1/recipes')
+        .set(auth(ayse))
+        .send({ name: 'Sütlaç', ingredients: [{ name: 'Rice' }, { name: 'Milk' }] })
+        .expect(201);
     });
 
     it('lets someone join with an invite code and brings their data along', async () => {
@@ -848,6 +922,8 @@ describe('Raf API (e2e)', () => {
       expect(await homeItems(ali)).toEqual({ Yogurt: 3, Rice: 1 });
       const lists = await api().get('/api/v1/lists').set(auth(ali)).expect(200);
       expect(lists.body.lists.map((l: { name: string }) => l.name)).toContain('Ayşe market');
+      const recipes = await api().get('/api/v1/recipes').set(auth(ali)).expect(200);
+      expect(recipes.body).toEqual([expect.objectContaining({ name: 'Sütlaç', addedBy: expect.objectContaining({ fullName: 'ayse' }) })]);
       // One code, one person.
       await api().post('/api/v1/household/join').set(auth(await register('cem@example.com'))).send({ code }).expect(400);
     });

@@ -20,6 +20,7 @@ import { MailModule } from './mail/mail.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
 import { ReceiptsModule } from './receipts/receipts.module';
+import { RecipesModule } from './recipes/recipes.module';
 import { StorageModule } from './storage/storage.module';
 import { UsersModule } from './users/users.module';
 
@@ -53,6 +54,7 @@ import { UsersModule } from './users/users.module';
     ItemsModule,
     HomeItemsModule,
     ListsModule,
+    RecipesModule,
     InsightsModule,
   ],
   providers: [

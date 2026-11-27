@@ -9,6 +9,7 @@ describe('what a change touches', () => {
     expect(touchedBy('PATCH', '/api/v1/home-items/abc')).toEqual(['HomeItem', 'List']);
     expect(touchedBy('POST', '/api/v1/receipts/abc/confirm')).toContain('HomeItem');
     expect(touchedBy('DELETE', '/api/v1/lists/abc/items/def')).toEqual(['List']);
+    expect(touchedBy('POST', '/api/v1/recipes/abc/shopping-list')).toEqual(['Recipe', 'List']);
   });
 
   it('leaves out personal settings, sign-in and household changes', () => {
