@@ -55,3 +55,10 @@ export const namesMatch = (homeItem: string, purchase: string) => {
     }),
   );
 };
+
+/** Search as you type: every word typed starts a word of the name ("sü" finds "Tam yağlı süt"). */
+export const startsWords = (query: string, name: string) => {
+  const words = normalizeName(query).split(' ').filter(Boolean);
+  const tokens = normalizeName(name).split(' ');
+  return words.length > 0 && words.every((word) => tokens.some((token) => token.startsWith(word)));
+};

@@ -3,9 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useModal } from '@/components/ui';
 import { useErrorAlert } from '@/hooks/common/useErrorAlert';
+import { useThrottledValue } from '@/hooks/common/useThrottledValue';
 import { useListHomeItemsQuery } from '@/store/services/homeItemService';
 import { useCreateRecipeMutation, useUpdateRecipeMutation } from '@/store/services/recipeService';
 import type { Recipe, RecipeInput } from '@/types/api/models';
+import { startsWords } from '@/utils/match';
 
 /** An ingredient as it is being typed; `key` keeps its row while names change. */
 export interface IngredientLine {
@@ -17,6 +19,8 @@ export interface IngredientLine {
 
 /** At-home products offered as ingredients, so names match what is counted. */
 const SUGGESTIONS = 12;
+/** While an ingredient is typed, at-home products are searched at most this often. */
+export const INGREDIENT_SEARCH_MS = 200;
 
 let lastKey = 0;
 const newKey = () => `line-${++lastKey}`;
@@ -38,6 +42,11 @@ export function useRecipeForm(initial?: Recipe) {
   const [lines, setLines] = useState<IngredientLine[]>(() =>
     (initial?.ingredients ?? []).map((i) => ({ key: newKey(), name: i.name, amount: i.amount ?? '', optional: i.optional })),
   );
+  // The ingredient being typed, and what at home it is searched against.
+  const [query, setQuery] = useState('');
+  const throttled = useThrottledValue(query, INGREDIENT_SEARCH_MS);
+  // A cleared field shows the usual suggestions at once, not 200 ms later.
+  const search = query.trim() ? throttled.trim() : '';
   const [dirty, setDirty] = useState(false);
   // Errors show once the user tried to save.
   const [tried, setTried] = useState(false);
@@ -67,6 +76,7 @@ export function useRecipeForm(initial?: Recipe) {
   const filled = lines.filter((l) => l.name.trim());
 
   const addLine = (ingredient: string) => {
+    setQuery('');
     if (lines.some((l) => same(l.name, ingredient))) return;
     setDirty(true);
     setLines((current) => [...current, { key: newKey(), name: ingredient, amount: '', optional: false }]);
@@ -111,9 +121,14 @@ export function useRecipeForm(initial?: Recipe) {
       setDirty(true);
       setLines((current) => current.filter((l) => l.key !== key));
     },
-    /** At-home products not in the recipe yet, those still there first. */
+    query,
+    setQuery,
+    /** What is typed, once searched; empty when nothing is typed. */
+    search,
+    /** At-home products not in the recipe yet that match what is typed, those still there first. */
     suggestions: (homeItems.data ?? [])
       .filter((h) => !lines.some((l) => same(l.name, h.name)))
+      .filter((h) => !search || startsWords(search, h.name))
       .sort((a, b) => Number(b.count > 0) - Number(a.count > 0))
       .slice(0, SUGGESTIONS)
       .map((h) => h.name),

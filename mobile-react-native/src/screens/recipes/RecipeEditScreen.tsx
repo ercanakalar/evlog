@@ -129,6 +129,8 @@ function RecipeForm({ initial }: { initial?: Recipe }) {
           label={t('recipes.addIngredient')}
           placeholder={t('recipes.addIngredient')}
           action={t('common.add')}
+          value={form.query}
+          onChangeText={form.setQuery}
           onSubmit={form.addLine}
         />
         {form.ingredientsError ? (
@@ -136,10 +138,15 @@ function RecipeForm({ initial }: { initial?: Recipe }) {
             {form.ingredientsError}
           </Text>
         ) : null}
+        {form.search && form.suggestions.length === 0 ? (
+          <Text variant="small" muted>
+            {t('recipes.noneAtHome', { query: form.search })}
+          </Text>
+        ) : null}
         {form.suggestions.length > 0 ? (
           <View style={{ gap: 6 }}>
             <Text variant="smallMedium" muted>
-              {t('recipes.fromHome')}
+              {form.search ? t('recipes.matchingAtHome', { count: form.suggestions.length }) : t('recipes.fromHome')}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {form.suggestions.map((name) => (

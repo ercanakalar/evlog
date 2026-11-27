@@ -13,6 +13,8 @@ export function InlineAdd({
   onSubmit,
   tone = 'ink',
   accessory,
+  value: controlled,
+  onChangeText,
 }: {
   label: string;
   placeholder: string;
@@ -21,9 +23,17 @@ export function InlineAdd({
   tone?: 'ink' | 'accent';
   /** Shown between the field and the button (e.g. a unit switch). */
   accessory?: ReactNode;
+  /** Pass both to follow what is typed (search as you type); it is cleared on submit. */
+  value?: string;
+  onChangeText?: (value: string) => void;
 }) {
   const { colors } = useTheme();
-  const [value, setValue] = useState('');
+  const [own, setOwn] = useState('');
+  const value = controlled ?? own;
+  const setValue = (next: string) => {
+    if (controlled === undefined) setOwn(next);
+    onChangeText?.(next);
+  };
   const submit = () => {
     const name = value.trim();
     if (!name) return;
