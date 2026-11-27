@@ -171,11 +171,16 @@ const WORD_TAIL = /^(s|es|ler|lar)?([^a-z].*)?$/;
  * plural or a size: "Egg" finds "Eggs", but "Süt" does not find the brand
  * "SUTAS", and "Soğan" does not find onion-flavoured crisps ("SOGAN.EKST").
  */
-export const namesMatch = (homeItem: string, purchase: string): boolean => {
-  const words = normalizeProductName(homeItem).split(' ').filter(Boolean);
-  if (words.length === 0) return false;
-  const tokens = normalizeProductName(purchase).split(' ');
-  return words.every((word) =>
+export const namesMatch = (homeItem: string, purchase: string): boolean =>
+  wordsMatch(nameWords(homeItem), nameWords(purchase));
+
+/** A name as normalised words, so one name can be matched against many without normalising it again. */
+export const nameWords = (name: string): string[] => normalizeProductName(name).split(' ').filter(Boolean);
+
+/** `namesMatch` for names already split with `nameWords`. */
+export const wordsMatch = (words: string[], tokens: string[]): boolean =>
+  words.length > 0 &&
+  words.every((word) =>
     tokens.some((token) => {
       if (!token.startsWith(word)) return false;
       const tail = token.slice(word.length);
@@ -183,4 +188,3 @@ export const namesMatch = (homeItem: string, purchase: string): boolean => {
       return WORD_TAIL.test(tail) && !/^\.[a-z]/.test(tail) && !FLAVOUR_SUFFIX.test(tail);
     }),
   );
-};
