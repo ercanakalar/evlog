@@ -9,7 +9,7 @@ cp .env.example .env          # fill in secrets
 docker compose up -d db       # port 5433, or use your own Postgres (database `raf`)
 ONNXRUNTIME_NODE_INSTALL=skip npm install   # also runs `prisma generate`; skips the GPU libraries
 npm run models                # the receipt reader's OCR models (135 MB, once)
-npx prisma migrate dev        # create tables
+npm run prisma:migrate -d     # create tables (DATABASE_URL_DEV)
 npm run db:seed               # shelf-life table + demo account (demo@raf.app / Demo1234)
 npm run start:dev
 ```
@@ -25,6 +25,10 @@ To run it in Docker instead: `docker compose up -d --build backend` from the rep
   `prisma migrate deploy` is safe; it runs when the Docker container starts, and as a
   job before each Cloud Run deploy. `prisma.config.ts` migrates over Neon's direct
   address, not the pooled one.
+* `npm run prisma:migrate -d` runs `prisma migrate dev` on `DATABASE_URL_DEV`;
+  `npm run prisma:migrate -p` runs `prisma migrate deploy` on `DATABASE_URL_PROD`, after
+  asking (`-- --prod --yes` skips the question). npm keeps `-p` and `-d` for itself, so the
+  script reads them from what npm sets; `-- --dev` and `-- --prod` work too.
 * On first boot the API fills an empty shelf-life table itself; `SEED_DEMO=false npm run db:seed`
   updates the table without adding the demo account.
 

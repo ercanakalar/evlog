@@ -15,7 +15,7 @@
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json --runInBand",
     "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
+    "prisma:migrate": "node scripts/migrate.mjs",
     "prisma:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "models": "node scripts/download-models.mjs",
