@@ -30,6 +30,7 @@ export class ReaderService implements OnApplicationBootstrap, OnModuleDestroy {
   /** Loads the models at start, so the first receipt isn't slow. */
   onApplicationBootstrap() {
     if (this.config.get('OCR_SERVICE_URL', { infer: true })) return;
+    if (this.config.get('OCR_READER', { infer: true }) === 'claude') return;
     if (this.config.get('NODE_ENV', { infer: true }) === 'test') return;
     this.start().catch((error: Error) => this.logger.error(error.message));
   }

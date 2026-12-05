@@ -8,7 +8,7 @@ count what you have at home and see what you can cook with it. Run these command
 cp .env.example .env          # fill in secrets
 docker compose up -d db       # port 5433, or use your own Postgres (database `raf`)
 ONNXRUNTIME_NODE_INSTALL=skip npm install   # also runs `prisma generate`; skips the GPU libraries
-npm run models                # the receipt reader's OCR models (135 MB, once)
+npm run models                # only with OCR_READER=built-in: the offline OCR models (135 MB, once)
 npm run prisma:migrate -d     # create tables (DATABASE_URL_DEV)
 npm run db:seed               # shelf-life table + demo account (demo@raf.app / Demo1234)
 npm run start:dev
@@ -60,7 +60,20 @@ estimates the user can override with the date on the pack. Add a row and re-run
 
 ## Receipt reader
 
-Built in (`src/reader`), free and offline: PaddleOCR's PP-OCRv6 models run on ONNX
+Claude reads receipts and pack labels by default (`src/reader/claude-reader.ts`):
+each photo goes to `claude-opus-5-5` through Anthropic's API with instructions for
+Turkish receipts and pack dates, and comes back as JSON in a fixed shape. Values that
+break the reader contract (a date that does not exist, a barcode with a wrong check
+digit, a negative price) are left out one by one, not the whole receipt. Put an API key
+from the Claude Console in `ANTHROPIC_API_KEY` (or sign in with `ant auth login`); the
+log shows the time and tokens of each photo. Claude cannot be reached → the receipt
+fails with `READER_UNAVAILABLE` and can be rescanned.
+
+This sends photos outside Raf: the privacy notice (`src/legal/texts.*.ts`) says they are
+not, so change it before other people use this.
+
+With `OCR_READER=built-in`, the reader built into the API reads them instead, free and
+offline: PaddleOCR's PP-OCRv6 models run on ONNX
 Runtime, with its usage reporting turned off. A receipt takes about 15 seconds on a
 CPU, in a process of its own (`reader.process.ts`) so the API stays responsive; photos
 are read one at a time, pack labels before waiting receipts.

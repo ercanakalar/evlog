@@ -25,6 +25,12 @@ export const envSchema = z.object({
   JWT_REFRESH_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   UPLOAD_DIR: z.string().default('./uploads'),
   MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(50).default(12),
+  /**
+   * Who reads receipt and pack-label photos: Claude, through Anthropic's API
+   * (ANTHROPIC_API_KEY, or `ant auth login`), or the reader built into this
+   * API (offline, needs npm run models). OCR_SERVICE_URL overrides both.
+   */
+  OCR_READER: z.enum(['claude', 'built-in']).default('claude'),
   /** A separate receipt reader to use instead of the built-in one; it needs the two secrets. */
   OCR_SERVICE_URL: optional(httpUrl),
   OCR_SERVICE_TOKEN: optional(z.string().min(8)),
