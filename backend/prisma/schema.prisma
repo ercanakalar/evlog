@@ -241,6 +241,25 @@ model Brand {
   items ReceiptItem[]
 }
 
+/// What Open Food Facts (openfoodfacts.org, ODbL) knows about a barcode, kept
+/// so each barcode is asked about once a month. Shared by every household:
+/// it describes the product, not a purchase.
+model BarcodeProduct {
+  /// EAN-13 / EAN-8.
+  barcode    String   @id
+  /// False: Open Food Facts does not know it (asked again a month later).
+  found      Boolean
+  name       String?
+  brand      String?
+  /// Pack size as Open Food Facts writes it: "750 g", "2 x 400 g".
+  quantity   String?
+  /// Open Food Facts category tags, most general first: ["en:dairies", "en:cheeses"].
+  categories String[]
+  /// A small photo of the pack on Open Food Facts' image server.
+  imageUrl   String?
+  fetchedAt  DateTime @default(now()) @db.Timestamptz(3)
+}
+
 // ───────────────────────────── Lists & home ─────────────────────────────
 
 model ShoppingList {

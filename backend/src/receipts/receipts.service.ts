@@ -14,7 +14,8 @@ import { EventsService } from '../events/events.service';
 import { HomeItemsService } from '../home-items/home-items.service';
 import { ItemsService } from '../items/items.service';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ProductLanguage } from '../products/product-matcher';
+import { BarcodeProductsService, hintOf } from '../products/barcode-products.service';
+import type { ProductHint, ProductLanguage } from '../products/product-matcher';
 import { ProductsService } from '../products/products.service';
 import { StorageService } from '../storage/storage.service';
 import { sha256 } from '../common/utils/crypto';
@@ -67,6 +68,7 @@ export class ReceiptsService implements OnApplicationBootstrap {
     private readonly storage: StorageService,
     private readonly ocr: OcrClient,
     private readonly products: ProductsService,
+    private readonly barcodes: BarcodeProductsService,
     private readonly items: ItemsService,
     private readonly homeItems: HomeItemsService,
     private readonly events: EventsService,
@@ -475,8 +477,9 @@ export class ReceiptsService implements OnApplicationBootstrap {
 
   /** Reader lines -> stored lines, each matched with the shelf-life table. */
   private async linesFromReader(items: OcrItemDto[], language: ProductLanguage) {
+    const hint = await this.hints(items.map((i) => i.barcode));
     const matches = await this.products.matchMany(
-      items.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit })),
+      items.map((i) => ({ name: i.name, quantity: i.quantity, unit: i.unit, hint: hint(i.barcode) })),
       language,
     );
     return items.map((item, position) => {
@@ -505,14 +508,24 @@ export class ReceiptsService implements OnApplicationBootstrap {
     });
   }
 
+  /** What Open Food Facts says about each barcode, looked up once for all the lines. */
+  private async hints(barcodes: (string | null | undefined)[]) {
+    const known = await this.barcodes.lookupMany(barcodes);
+    return (barcode?: string | null): ProductHint | null => {
+      const row = barcode ? known.get(barcode) : undefined;
+      return row ? hintOf(row) : null;
+    };
+  }
+
   /**
    * Lines from the user. A line with `rawName` was reviewed: its name and
    * category win over the table. A line without one was typed in from the
    * paper receipt, so it is matched like a line from the reader.
    */
   private async linesFromUser(items: ReceiptLineDto[], language: ProductLanguage) {
+    const hint = await this.hints(items.map((i) => i.barcode));
     const matches = await this.products.matchMany(
-      items.map((i) => ({ name: i.rawName ?? i.name, quantity: i.quantity, unit: i.unit })),
+      items.map((i) => ({ name: i.rawName ?? i.name, quantity: i.quantity, unit: i.unit, hint: hint(i.barcode) })),
       language,
     );
     return items.map((item, position) => {

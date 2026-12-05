@@ -6,6 +6,7 @@ import {
   matchProduct,
   packOf,
   type BrandEntry,
+  type ProductHint,
   type ProductLanguage,
   type ProductMatch,
   type ShelfLifeEntry,
@@ -14,6 +15,39 @@ import { SHELF_LIFE, SHELF_LIFE_SOURCE } from './shelf-life.data';
 
 /** A matched line plus its brand and printed pack size, as stored on a receipt line. */
 export type LineMatch = ProductMatch & { brandId: string | null; packAmount: number | null; packUnit: string | null };
+
+/** A receipt line to match; `hint` is what its barcode says, when it has one that is known. */
+export interface MatchLine {
+  name: string;
+  quantity?: number;
+  unit?: string | null;
+  hint?: ProductHint | null;
+}
+
+/**
+ * The printed name decides. When it matches nothing, the barcode's product
+ * name is tried ("SUTAS PEYN.500GR SUZME" vs "Süzme Peynir"), then its
+ * category is used. Brand and pack size come from the barcode when the
+ * printed name has none; its brand only counts if it is a known one.
+ */
+export function matchLine(
+  line: MatchLine,
+  catalog: readonly ShelfLifeEntry[],
+  brands: readonly BrandEntry[],
+  language: ProductLanguage,
+): LineMatch {
+  const { hint } = line;
+  let match = matchProduct(line.name, catalog, line.quantity, line.unit, language);
+  if (match.needsReview && hint) {
+    const named = hint.name
+      ? matchProduct([hint.name, hint.quantity].filter(Boolean).join(' '), catalog, line.quantity, line.unit, language)
+      : null;
+    match = named && !named.needsReview ? named : { ...match, category: hint.category ?? match.category };
+  }
+  const brand = findBrand(line.name, brands) ?? (hint?.brand ? findBrand(hint.brand, brands) : null);
+  const pack = packOf(line.name) ?? (hint?.quantity ? packOf(hint.quantity) : null);
+  return { ...match, brandId: brand?.id ?? null, packAmount: pack?.amount ?? null, packUnit: pack?.unit ?? null };
+}
 
 const CACHE_MS = 5 * 60_000;
 
@@ -133,20 +167,9 @@ export class ProductsService implements OnApplicationBootstrap {
   }
 
   /** Each line's product, brand and printed pack size. */
-  async matchMany(
-    lines: { name: string; quantity?: number; unit?: string | null }[],
-    language: ProductLanguage,
-  ): Promise<LineMatch[]> {
+  async matchMany(lines: MatchLine[], language: ProductLanguage): Promise<LineMatch[]> {
     const { catalog, brands } = await this.entries();
-    return lines.map((line) => {
-      const pack = packOf(line.name);
-      return {
-        ...matchProduct(line.name, catalog, line.quantity, line.unit, language),
-        brandId: findBrand(line.name, brands)?.id ?? null,
-        packAmount: pack?.amount ?? null,
-        packUnit: pack?.unit ?? null,
-      };
-    });
+    return lines.map((line) => matchLine(line, catalog, brands, language));
   }
 
   private async entries(): Promise<{ catalog: ShelfLifeEntry[]; brands: BrandEntry[] }> {

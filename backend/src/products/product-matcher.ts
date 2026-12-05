@@ -29,6 +29,15 @@ export interface ProductMatch {
   needsReview: boolean;
 }
 
+/** What a product database (Open Food Facts) says about a line's barcode. */
+export interface ProductHint {
+  name: string | null;
+  brand: string | null;
+  /** Pack size as written there: "750 g". */
+  quantity: string | null;
+  category: Category | null;
+}
+
 /** Keywords shorter than this must match a whole word ("su", "un", "bal"). */
 const MIN_PREFIX_KEYWORD = 4;
 

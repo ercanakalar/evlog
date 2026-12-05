@@ -5,6 +5,7 @@ import type { Category } from '../generated/prisma/enums';
 import { addDays, DAY_MS } from '../common/utils/normalize';
 import { HomeItemsService } from '../home-items/home-items.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { BarcodeProductsService, detailsOf } from '../products/barcode-products.service';
 import { OcrClient } from '../receipts/ocr.client';
 import { ListItemsQueryDto, UpdateItemDto } from './dto/item.dto';
 
@@ -71,6 +72,7 @@ export class ItemsService {
     private readonly prisma: PrismaService,
     private readonly ocr: OcrClient,
     private readonly homeItems: HomeItemsService,
+    private readonly barcodes: BarcodeProductsService,
   ) {}
 
   /**
@@ -138,8 +140,11 @@ export class ItemsService {
   }
 
   /** One product with the times it was bought before (same normalised name). */
+  /** One product with its last purchases and, from its barcode, what Open Food Facts knows about it. */
   async get(itemId: string, householdId: string) {
     const item = await this.own(itemId, householdId);
+    // Barcodes saved before products were looked up are looked up the first time they are opened.
+    const products = this.barcodes.lookupMany([item.barcode]);
     const history = await this.prisma.receiptItem.findMany({
       where: {
         normalizedName: item.normalizedName,
@@ -155,8 +160,10 @@ export class ItemsService {
       orderBy: { receipt: { issuedAt: 'desc' } },
       take: 10,
     });
+    const product = item.barcode ? (await products).get(item.barcode) : undefined;
     return {
       ...withCountdown(item),
+      product: product ? detailsOf(product) : null,
       history: history.map((h) => ({
         id: h.id,
         quantity: h.quantity,

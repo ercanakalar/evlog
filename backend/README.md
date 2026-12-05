@@ -58,6 +58,20 @@ Values are typical keeping times in the style of the USDA FoodKeeper tables:
 estimates the user can override with the date on the pack. Add a row and re-run
 `npm run db:seed` to teach Raf a new product.
 
+## Products by barcode
+
+The barcode printed beside a receipt item is looked up in
+[Open Food Facts](https://world.openfoodfacts.org) (`src/products/open-food-facts.ts`,
+free, no key) and kept in the `BarcodeProduct` table for 30 days, shared by all
+households; unknown barcodes are kept too, so they are not asked about again.
+When the printed name (`SUT.PEYN.SUZME`) matches no shelf-life row, the product's own
+name (`Süzme Peynir`) is tried; failing that, its category is still used. Its brand and
+pack size fill in what the receipt line lacks, and `GET /items/:id` returns it as
+`product` (name, brand, pack size, front photo). Reads go one at a time, 0.7 s apart and
+at most 90 a minute; after a `429` none are sent until its `Retry-After` has passed. A
+barcode that gets no answer is asked about the next time. Its data is under the Open
+Database License: anything showing it credits Open Food Facts.
+
 ## Receipt reader
 
 Claude reads receipts and pack labels by default (`src/reader/claude-reader.ts`):
